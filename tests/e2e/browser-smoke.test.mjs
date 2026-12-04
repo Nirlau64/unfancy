@@ -248,23 +248,52 @@ test('browser smoke against a real local static server', async () => {
             assert.equal(await evalJs(cdp, 'document.title'), 'Unfancy - Dashboard');
         });
 
-        await test('Pixel-Ecke opens on Home and stays out of other views', async () => {
+        await test('Pixel-Ecke opens by click and drag, closes with Escape, and cleans up on navigation', async () => {
             await assertActivePage(cdp, 'home');
-            assert.equal(await evalJs(cdp, 'document.querySelectorAll(".pixel-corner").length'), 1);
-            assert.equal(await evalJs(cdp, 'document.querySelector("#pixel-corner-art").hidden'), true);
-            await evalJs(cdp, 'document.querySelector(".pixel-corner__fold").click()');
-            assert.equal(await evalJs(cdp, 'document.querySelector("#pixel-corner-art").hidden'), false);
-            assert.equal(await evalJs(cdp, 'document.querySelector(".pixel-corner__fold").getAttribute("aria-expanded")'), 'true');
-            assert.ok(await evalJs(cdp, 'document.querySelector("#pixel-corner-art").getContext("2d").getImageData(0,0,1,1).data[3] > 0'));
-            await evalJs(cdp, 'document.querySelector(".pixel-corner__fold").click()');
-            assert.equal(await evalJs(cdp, 'document.querySelector("#pixel-corner-art").hidden'), true);
+            await waitFor(cdp, 'document.querySelectorAll("#paper-toggle").length === 1', 'Home paper corner');
+            assert.equal(await evalJs(cdp, 'document.querySelector("#paper-surface").contains(document.querySelector("#app-content"))'), true);
+            assert.equal(await evalJs(cdp, 'document.querySelector("#paper-back").inert'), true);
+            // Exercise the same update Home uses, independent of live Steam/Spotify.
+            assert.equal(await evalJs(cdp, `import('/js/pixel-corner.mjs').then(({beginPixelCornerUpdate})=>{
+                beginPixelCornerUpdate(document.querySelector('#home'))({appId:'594650',trackKey:'test-song'});
+                return document.querySelectorAll('#paper-back.is-hunt canvas').length;
+            })`),3);
+            assert.equal(await evalJs(cdp, 'document.querySelector("#paper-back canvas.relic").width'),64);
+            const corner = await evalJs(cdp, `(() => {
+                const r=document.querySelector('#paper-toggle').getBoundingClientRect();
+                return {x:r.x+r.width*.75, y:r.y+r.height*.75};
+            })()`);
+            const mouse = (type, x, y, button='left', buttons=0) =>
+                cdp.send('Input.dispatchMouseEvent', {type,x,y,button,buttons,clickCount:1});
+            await mouse('mousePressed',corner.x,corner.y,'left',1);
+            await mouse('mouseReleased',corner.x,corner.y);
+            await waitFor(cdp, 'document.querySelector("#paper-toggle").getAttribute("aria-expanded") === "true"', 'click-to-peel');
+            assert.equal(await evalJs(cdp, 'document.activeElement.id'), 'paper-close');
+            assert.equal(await evalJs(cdp, 'document.querySelector("#paper-front").inert'), true);
+            assert.ok(await evalJs(cdp, 'document.querySelector("#paper-back canvas").getContext("2d").getImageData(0,0,32,32).data.some(channel=>channel>0)'));
+            await cdp.send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+            await cdp.send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+            await waitFor(cdp, 'document.querySelector("#paper-toggle").getAttribute("aria-expanded") === "false"', 'Escape closes peel');
+            await mouse('mousePressed',corner.x,corner.y,'left',1);
+            await mouse('mouseMoved',corner.x-120,corner.y-135,'none',1);
+            await mouse('mouseReleased',corner.x-120,corner.y-135);
+            await waitFor(cdp, 'document.querySelector("#paper-toggle").getAttribute("aria-expanded") === "true"', 'drag-to-peel');
+            await evalJs(cdp, 'document.querySelector("#paper-close").click()');
+            await waitFor(cdp, '!document.querySelector("#paper-front").inert', 'close button restores Home');
+            await evalJs(cdp, 'document.querySelector("#nav-tabs [data-page=steam]").click()');
+            await assertActivePage(cdp, 'steam');
+            assert.equal(await evalJs(cdp, 'document.querySelectorAll("#paper-surface").length'), 0);
+            assert.equal(await evalJs(cdp, 'document.querySelector("#app-content").isConnected'), true);
+            await evalJs(cdp, 'history.back()');
+            await assertActivePage(cdp, 'home');
+            assert.equal(await evalJs(cdp, 'document.querySelectorAll("#paper-toggle").length'), 1);
         });
 
         await test('legacy ?page= route still works', async () => {
             await navigate(cdp, `${ORIGIN}/?page=lol`);
             await assertActivePage(cdp, 'lol');
             assert.equal(await evalJs(cdp, 'document.title'), 'Unfancy - League of Legends');
-            assert.equal(await evalJs(cdp, 'document.querySelectorAll(".pixel-corner").length'), 0);
+            assert.equal(await evalJs(cdp, 'document.querySelectorAll("#paper-toggle").length'), 0);
         });
 
         await test('missing fragment/asset requests fail as 404 while the app stays functional', async () => {

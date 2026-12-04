@@ -298,54 +298,77 @@ footer p { margin: 0; font-size: inherit; }
 }
 
 /* Unfancy's Home-only folded paper corner. */
-.pixel-corner {
-    position: fixed;
-    right: max(.5rem, env(safe-area-inset-right));
-    bottom: max(.5rem, env(safe-area-inset-bottom));
-    z-index: 4;
-    display: flex;
-    align-items: flex-end;
-    gap: .25rem;
+.paper-active, .paper-active body { height:100%; overflow:hidden; }
+#paper-front {
+    position: relative; width: 100%; height: 100%;
+    overflow: auto; overscroll-behavior: contain;
+    background: var(--bg); z-index: 1;
 }
-
-.pixel-corner__fold {
-    position: relative;
+#paper-back {
+    position: fixed; inset: 0; display: grid; place-items: center; overflow: hidden;
+    background: #171a29; isolation: isolate;
+}
+#paper-back::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    box-shadow: inset 0 0 150px #08080d99;
+}
+#paper-back canvas {
     display: block;
-    width: 44px;
-    height: 44px;
-    padding: 0;
-    border: 0;
-    border-radius: 4px;
-    background: transparent;
-    cursor: pointer;
+    image-rendering: pixelated; z-index: 1;
+}
+#paper-fold {
+    position: fixed; z-index: 3; inset: 0; width: 100%; height: 100%;
+    pointer-events: none; overflow: hidden;
 }
 
-.pixel-corner__fold::after {
-    content: "";
-    position: absolute;
-    inset: 14px 0 0 14px;
-    background: linear-gradient(135deg, transparent 48%, #6f766f 50%, #bcc1ae 100%);
-    border-radius: 0 0 4px 0;
-    transition: transform 160ms ease;
+#paper-toggle, #paper-close {
+    color: #eeece0; position: fixed; z-index: 4; min-width: 64px; min-height: 64px;
+    background: transparent; border: 0; cursor: grab; padding: 0; touch-action: none;
 }
-
-.pixel-corner__fold[aria-expanded="true"]::after { transform: rotate(180deg); }
-.pixel-corner__fold:hover::after,
-.pixel-corner__fold:focus-visible::after { filter: brightness(1.25); }
-.pixel-corner__fold:focus-visible { outline: 2px solid #c5d6bd; outline-offset: 2px; }
-
-.pixel-corner__art {
-    width: 96px;
-    height: 96px;
-    box-sizing: content-box;
-    border: 4px solid #c5c6b8;
-    border-radius: 2px;
-    background: #16182c;
-    image-rendering: pixelated;
-    box-shadow: 0 4px 14px #0008;
+#paper-toggle { right:0; bottom:0; }
+#paper-toggle:active { cursor: grabbing; }
+#paper-toggle:focus-visible { outline-offset: -6px; border-radius: 8px; }
+#paper-close {
+    cursor: pointer; min-width: 44px; min-height: 44px; top: max(14px, env(safe-area-inset-top));
+    right: max(14px, env(safe-area-inset-right)); border: 1px solid #fff5;
+    background: #171720df; border-radius: 50%; font-size: 1.65rem; line-height: 1;
 }
-.pixel-corner__art[hidden] { display: none; }
+#paper-close[hidden], #paper-toggle[hidden] { display: none; }
 
-@media (prefers-reduced-motion: reduce) {
-    .pixel-corner__fold::after { transition: none; }
+#paper-back {
+    --grass-1:#283a33; --grass-2:#3e5845; --grass-3:#567054;
+    background:
+        repeating-linear-gradient(11deg, #fff0 0 7px, #0000000a 8px 10px, #fff0 11px 22px),
+        radial-gradient(ellipse at 51% 47%,var(--grass-3),var(--grass-2) 53%,var(--grass-1) 100%);
+}
+#paper-back::after { box-shadow:inset 0 0 100px #101c1780; }
+.pixel-habitat { position:absolute; inset:0; }
+#paper-back canvas.habitat-sprite {
+    position:absolute; width:clamp(54px,calc(15vmin * var(--scale)),142px); height:auto;
+    aspect-ratio:1; transform:translate(-50%,-50%) rotate(var(--heading)) scaleX(var(--mirror));
+    border:none; background:none; box-shadow:none; filter: drop-shadow(4px 7px 3px #14281c86);
+}
+#paper-underside { stroke: #bfb79f; stroke-width: 1.65; }
+
+
+#paper-surface { position:fixed; inset:0; width:100%; height:100%; display:block; z-index:1; pointer-events:none; overflow:hidden; }
+#paper-page-box { pointer-events:auto; }
+#paper-surface #paper-fold { position:static; pointer-events:none; }
+
+
+#paper-back.is-hunt {
+   background:
+     repeating-linear-gradient(15deg,#fff0 0 11px,#0b16131c 12px 14px,#fff0 15px 25px),
+     radial-gradient(ellipse at 42% 42%,#65583d 0%,#4a4934 16%,#303f35 41%,#263d3d 56%,#182b2d 90%);
+   background:
+     repeating-linear-gradient(15deg,#fff0 0 11px,#0b16131c 12px 14px,#fff0 15px 25px),
+     radial-gradient(ellipse at 42% 42%,color-mix(in srgb,#65583d 83%,var(--grass-3)) 0%,#4a4934 16%,color-mix(in srgb,#303f35 70%,var(--grass-2)) 41%,#263d3d 56%,#182b2d 90%);
+}
+#paper-back.is-hunt canvas.compound { width:clamp(136px,31vmin,246px); }
+#paper-back.is-hunt canvas.hunter { width:clamp(62px,13vmin,110px); }
+#paper-back.is-hunt canvas.relic { width:clamp(60px,12vmin,104px); image-rendering:pixelated; }
+
+.paper-front-content {
+    display:flex; flex-direction:column; align-items:center;
+    min-height:100%; min-width:320px;
 }
