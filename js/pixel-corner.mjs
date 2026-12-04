@@ -271,7 +271,8 @@ function mount() {
         drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};
         this.setPointerCapture(e.pointerId);
     });
-    onToggle('pointermove',e=>{
+    // Listen above the corner so releasing beyond it still completes the gesture.
+    onWindow('pointermove',e=>{
         if(drag?.id!==e.pointerId)return;
         const dx=drag.x-e.clientX,dy=drag.y-e.clientY;
         if(Math.hypot(dx,dy)>9)drag.moved=true;
@@ -288,8 +289,8 @@ function mount() {
             animate(e.type!=='pointercancel'&&depth-base()>(mobile.matches?82:104));
         }
     }
-    onToggle('pointerup',release);
-    onToggle('pointercancel',release);
+    onWindow('pointerup',release);
+    onWindow('pointercancel',release);
     onToggle('click',()=>{if(!ignoreClick&&!animation&&!opened)animate(true);});
     onClose('click',()=>{if(!animation)animate(false);});
     onWindow('keydown',e=>{if(e.key==='Escape'&&(opened||animation?.next)){e.preventDefault();animate(false);}});

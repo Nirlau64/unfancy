@@ -29,8 +29,8 @@ const STATIC_ASSETS = [
     '/assets/icon-192.png',
     '/assets/icon-512.png',
     '/assets/apple-touch-icon.png',
-    '/assets/vendor/chart.umd.js',
-    'https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap'
+    '/assets/vendor/chart.umd.js'
+    // External fonts are cached on use; a CDN failure must not block offline setup.
 ];
 
 self.addEventListener('install', (e) => {
