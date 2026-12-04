@@ -275,7 +275,7 @@ test('browser smoke against a real local static server', { timeout: 90000 }, asy
             assert.equal(await evalJs(cdp, 'document.querySelector("#paper-back").inert'), true);
             // Exercise the same update Home uses, independent of live Steam/Spotify.
             assert.equal(await evalJs(cdp, `import('/js/pixel-corner.mjs').then(({beginPixelCornerUpdate})=>{
-                beginPixelCornerUpdate(document.querySelector('#home'))({appId:'594650',trackKey:'test-song'});
+                beginPixelCornerUpdate(document.querySelector('#home'))({appId:'',trackKey:''});
                 return document.querySelectorAll('#paper-back.is-hunt canvas').length;
             })`),3);
             assert.equal(await evalJs(cdp, 'document.querySelector("#paper-back canvas.relic").width'),64);
