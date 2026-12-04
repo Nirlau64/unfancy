@@ -12,6 +12,7 @@ import {
     createArrowNavHandler
 } from './router.js';
 import { initHome, updateHomeStatus } from './views/home.js';
+import { cleanupPixelCorner } from './pixel-corner.mjs';
 import { initSteam, cleanupSteam } from './views/steam.js';
 import { initSpotify, cleanupSpotify } from './views/spotify.js';
 import { initLoL } from './views/lol.js';
@@ -39,6 +40,7 @@ function triggerPageLogic(pageName, signal = null) {
     switch (pageName) {
         case 'home':
             initHome(signal);
+            currentPageCleanup = cleanupPixelCorner;
             break;
         case 'steam':
             initSteam(signal);

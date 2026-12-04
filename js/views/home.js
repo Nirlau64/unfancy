@@ -1,7 +1,8 @@
 /**
  * View Controller: Home
  */
-import { fetchAPI } from '../api.js';
+import { fetchAPI, STALE_CACHE_MARK } from '../api.js';
+import { beginPixelCornerUpdate } from '../pixel-corner.mjs';
 import { CONFIG, getDominantColor, updateAccentColor, escapeHTML } from '../utils.js';
 
 let cachedLoLStatus = null;
@@ -19,18 +20,25 @@ export async function updateHomeStatus(signal = null) {
     const lolEl = document.getElementById('home-lol-status');
     if (!liveSection || !recentSection || !spEl || !stEl || !lolEl) return;
 
+    const updatePixelCorner = beginPixelCornerUpdate(liveSection.closest('#home'));
     let hasLiveActivity = false;
     let hasRecentActivity = false;
     
     // Spotify Status
+    let spDataReceived = false;
     try {
         const spData = await fetchAPI(`${CONFIG.API.SPOTIFY}/now-playing`, true, signal);
         
         // Late response guard: navigation may have replaced the view DOM.
         if (signal?.aborted || !liveSection.isConnected || !recentSection.isConnected) return;
 
-        if (signal?.aborted) return;
-        
+        spDataReceived = true;
+        const activeTrack = spData?.is_playing && !spData[STALE_CACHE_MARK] ? spData.item : null;
+        updatePixelCorner({
+            trackKey: activeTrack?.id || (activeTrack?.name
+                ? `${activeTrack.artists?.[0]?.name || ''}:${activeTrack.name}` : '')
+        });
+
         // Clear containers only if we have data to show or no activity
         // (Better to clear right before render to avoid flicker)
 
@@ -88,14 +96,18 @@ export async function updateHomeStatus(signal = null) {
             while (spEl.firstChild) spEl.removeChild(spEl.firstChild);
         }
     } catch (e) {
-        if (e.name !== 'AbortError') console.warn("Spotify Live Status error", e);
+        if (e.name !== 'AbortError') {
+            if (!signal?.aborted && !spDataReceived) updatePixelCorner({ trackKey: '' });
+            console.warn("Spotify Live Status error", e);
+        }
     }
 
     // Steam Status
     try {
         const stData = await fetchAPI(`${CONFIG.API.STEAM}/currently-playing?steamid=${CONFIG.STEAM_ID}`, true, signal);
         
-        if (signal?.aborted) return;
+        if (signal?.aborted || !liveSection.isConnected) return;
+        updatePixelCorner({ appId: stData?.game && !stData[STALE_CACHE_MARK] ? String(stData.appid ?? '') : '' });
 
         while (stEl.firstChild) stEl.removeChild(stEl.firstChild);
 
@@ -120,7 +132,10 @@ export async function updateHomeStatus(signal = null) {
             hasLiveActivity = true;
         }
     } catch (e) {
-        if (e.name !== 'AbortError') console.warn("Steam Live Status error", e);
+        if (e.name !== 'AbortError') {
+            if (!signal?.aborted) updatePixelCorner({ appId: '' });
+            console.warn("Steam Live Status error", e);
+        }
     }
 
     // LoL Status (Fetch once per page load)

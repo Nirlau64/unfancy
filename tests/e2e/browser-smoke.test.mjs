@@ -31,6 +31,7 @@ import { readFileSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { join, extname, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
+import { once } from 'node:events';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -86,17 +87,27 @@ function launchBrowser(binary, startUrl) {
         `--user-data-dir=${userDataDir}`, '--remote-debugging-port=0', startUrl,
     ], { stdio: ['ignore', 'ignore', 'pipe'] });
     return new Promise((resolve, reject) => {
-        const timer = setTimeout(() => reject(new Error('chrome did not expose a DevTools socket')), 15000);
+        let started = false;
+        const fail = error => {
+            if (started) return;
+            clearTimeout(timer);
+            if (child.exitCode === null && child.signalCode === null) child.kill();
+            rmSync(userDataDir, { recursive: true, force: true });
+            reject(error);
+        };
+        const timer = setTimeout(() => fail(new Error('chrome did not expose a DevTools socket')), 15000);
         let stderr = '';
         child.stderr.on('data', (chunk) => {
             stderr += chunk;
             const match = stderr.match(/DevTools listening on (ws:\/\/\S+)/);
             if (match) {
                 clearTimeout(timer);
+                started = true;
                 resolve({ child, wsUrl: match[1], userDataDir });
             }
         });
-        child.on('exit', (code) => reject(new Error(`chrome exited early (${code}): ${stderr}`)));
+        child.once('error', fail);
+        child.once('exit', code => fail(new Error(`chrome exited early (${code}): ${stderr}`)));
     });
 }
 
@@ -117,7 +128,8 @@ class CDP {
                 if (this.events.length > 20) this.events.shift();
             }
             if (msg.id && this.pending.has(msg.id)) {
-                const { resolve, reject } = this.pending.get(msg.id);
+                const { resolve, reject, timer } = this.pending.get(msg.id);
+                clearTimeout(timer);
                 this.pending.delete(msg.id);
                 msg.error ? reject(new Error(JSON.stringify(msg.error))) : resolve(msg.result);
             }
@@ -126,7 +138,11 @@ class CDP {
     send(method, params = {}) {
         const id = ++this.id;
         return this.ready.then(() => new Promise((resolve, reject) => {
-            this.pending.set(id, { resolve, reject });
+            const timer = setTimeout(() => {
+                this.pending.delete(id);
+                reject(new Error(`CDP command timed out: ${method}`));
+            }, 12000);
+            this.pending.set(id, { resolve, reject, timer });
             this.ws.send(JSON.stringify({ id, method, params }));
         }));
     }
@@ -182,8 +198,12 @@ function assertActivePage(cdp, pageName) {
         `active nav link = ${pageName}`);
 }
 
-test('browser smoke against a real local static server', async () => {
+test('browser smoke against a real local static server', { timeout: 90000 }, async (suite) => {
     const server = await startServer();
+    suite.after(() => {
+        if (server.listening) server.close();
+        server.closeAllConnections();
+    });
     const port = server.address().port;
     const ORIGIN = `http://127.0.0.1:${port}`;
 
@@ -248,10 +268,52 @@ test('browser smoke against a real local static server', async () => {
             assert.equal(await evalJs(cdp, 'document.title'), 'Unfancy - Dashboard');
         });
 
+        await test('Pixel-Ecke opens by click and drag, closes with Escape, and cleans up on navigation', async () => {
+            await assertActivePage(cdp, 'home');
+            await waitFor(cdp, 'document.querySelectorAll("#paper-toggle").length === 1', 'Home paper corner');
+            assert.equal(await evalJs(cdp, 'document.querySelector("#paper-surface").contains(document.querySelector("#app-content"))'), true);
+            assert.equal(await evalJs(cdp, 'document.querySelector("#paper-back").inert'), true);
+            // Exercise the same update Home uses, independent of live Steam/Spotify.
+            assert.equal(await evalJs(cdp, `import('/js/pixel-corner.mjs').then(({beginPixelCornerUpdate})=>{
+                beginPixelCornerUpdate(document.querySelector('#home'))({appId:'594650',trackKey:'test-song'});
+                return document.querySelectorAll('#paper-back.is-hunt canvas').length;
+            })`),3);
+            assert.equal(await evalJs(cdp, 'document.querySelector("#paper-back canvas.relic").width'),64);
+            const corner = await evalJs(cdp, `(() => {
+                const r=document.querySelector('#paper-toggle').getBoundingClientRect();
+                return {x:r.x+r.width*.75, y:r.y+r.height*.75};
+            })()`);
+            const mouse = (type, x, y, button='left', buttons=0) =>
+                cdp.send('Input.dispatchMouseEvent', {type,x,y,button,buttons,clickCount:1});
+            await mouse('mousePressed',corner.x,corner.y,'left',1);
+            await mouse('mouseReleased',corner.x,corner.y);
+            await waitFor(cdp, 'document.querySelector("#paper-toggle").getAttribute("aria-expanded") === "true"', 'click-to-peel');
+            assert.equal(await evalJs(cdp, 'document.activeElement.id'), 'paper-close');
+            assert.equal(await evalJs(cdp, 'document.querySelector("#paper-front").inert'), true);
+            assert.ok(await evalJs(cdp, 'document.querySelector("#paper-back canvas").getContext("2d").getImageData(0,0,32,32).data.some(channel=>channel>0)'));
+            await cdp.send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+            await cdp.send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+            await waitFor(cdp, 'document.querySelector("#paper-toggle").getAttribute("aria-expanded") === "false"', 'Escape closes peel');
+            await mouse('mousePressed',corner.x,corner.y,'left',1);
+            await mouse('mouseMoved',corner.x-120,corner.y-135,'none',1);
+            await mouse('mouseReleased',corner.x-120,corner.y-135);
+            await waitFor(cdp, 'document.querySelector("#paper-toggle").getAttribute("aria-expanded") === "true"', 'drag-to-peel');
+            await evalJs(cdp, 'document.querySelector("#paper-close").click()');
+            await waitFor(cdp, '!document.querySelector("#paper-front").inert', 'close button restores Home');
+            await evalJs(cdp, 'document.querySelector("#nav-tabs [data-page=steam]").click()');
+            await assertActivePage(cdp, 'steam');
+            assert.equal(await evalJs(cdp, 'document.querySelectorAll("#paper-surface").length'), 0);
+            assert.equal(await evalJs(cdp, 'document.querySelector("#app-content").isConnected'), true);
+            await evalJs(cdp, 'history.back()');
+            await assertActivePage(cdp, 'home');
+            assert.equal(await evalJs(cdp, 'document.querySelectorAll("#paper-toggle").length'), 1);
+        });
+
         await test('legacy ?page= route still works', async () => {
             await navigate(cdp, `${ORIGIN}/?page=lol`);
             await assertActivePage(cdp, 'lol');
             assert.equal(await evalJs(cdp, 'document.title'), 'Unfancy - League of Legends');
+            assert.equal(await evalJs(cdp, 'document.querySelectorAll("#paper-toggle").length'), 0);
         });
 
         await test('missing fragment/asset requests fail as 404 while the app stays functional', async () => {
@@ -274,7 +336,10 @@ test('browser smoke against a real local static server', async () => {
                 'service worker cache warmed');
 
             // Shut the server down: anything served now must come from the SW cache.
-            await new Promise(resolve => server.close(resolve));
+            await new Promise(resolve => {
+                server.close(resolve);
+                server.closeAllConnections();
+            });
 
             const offlineFetch = await evalJs(cdp, `
                 fetch('/', { cache: 'reload' })
@@ -290,8 +355,12 @@ test('browser smoke against a real local static server', async () => {
         });
     } finally {
         cdp?.close();
-        browser.child.kill();
-        await new Promise(resolve => browser.child.on('exit', resolve));
+        if (browser.child.exitCode === null && browser.child.signalCode === null) {
+            const exited = once(browser.child, 'exit');
+            browser.child.kill();
+            const forceKill = setTimeout(() => browser.child.kill('SIGKILL'), 5000);
+            try { await exited; } finally { clearTimeout(forceKill); }
+        }
         try { rmSync(browser.userDataDir, { recursive: true, force: true }); } catch { /* best effort */ }
         server.close();
     }
