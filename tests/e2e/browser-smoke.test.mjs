@@ -248,10 +248,23 @@ test('browser smoke against a real local static server', async () => {
             assert.equal(await evalJs(cdp, 'document.title'), 'Unfancy - Dashboard');
         });
 
+        await test('Pixel-Ecke opens on Home and stays out of other views', async () => {
+            await assertActivePage(cdp, 'home');
+            assert.equal(await evalJs(cdp, 'document.querySelectorAll(".pixel-corner").length'), 1);
+            assert.equal(await evalJs(cdp, 'document.querySelector("#pixel-corner-art").hidden'), true);
+            await evalJs(cdp, 'document.querySelector(".pixel-corner__fold").click()');
+            assert.equal(await evalJs(cdp, 'document.querySelector("#pixel-corner-art").hidden'), false);
+            assert.equal(await evalJs(cdp, 'document.querySelector(".pixel-corner__fold").getAttribute("aria-expanded")'), 'true');
+            assert.ok(await evalJs(cdp, 'document.querySelector("#pixel-corner-art").getContext("2d").getImageData(0,0,1,1).data[3] > 0'));
+            await evalJs(cdp, 'document.querySelector(".pixel-corner__fold").click()');
+            assert.equal(await evalJs(cdp, 'document.querySelector("#pixel-corner-art").hidden'), true);
+        });
+
         await test('legacy ?page= route still works', async () => {
             await navigate(cdp, `${ORIGIN}/?page=lol`);
             await assertActivePage(cdp, 'lol');
             assert.equal(await evalJs(cdp, 'document.title'), 'Unfancy - League of Legends');
+            assert.equal(await evalJs(cdp, 'document.querySelectorAll(".pixel-corner").length'), 0);
         });
 
         await test('missing fragment/asset requests fail as 404 while the app stays functional', async () => {

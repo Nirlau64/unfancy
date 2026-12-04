@@ -296,3 +296,56 @@ footer p { margin: 0; font-size: inherit; }
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+
+/* Unfancy's Home-only folded paper corner. */
+.pixel-corner {
+    position: fixed;
+    right: max(.5rem, env(safe-area-inset-right));
+    bottom: max(.5rem, env(safe-area-inset-bottom));
+    z-index: 4;
+    display: flex;
+    align-items: flex-end;
+    gap: .25rem;
+}
+
+.pixel-corner__fold {
+    position: relative;
+    display: block;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    cursor: pointer;
+}
+
+.pixel-corner__fold::after {
+    content: "";
+    position: absolute;
+    inset: 14px 0 0 14px;
+    background: linear-gradient(135deg, transparent 48%, #6f766f 50%, #bcc1ae 100%);
+    border-radius: 0 0 4px 0;
+    transition: transform 160ms ease;
+}
+
+.pixel-corner__fold[aria-expanded="true"]::after { transform: rotate(180deg); }
+.pixel-corner__fold:hover::after,
+.pixel-corner__fold:focus-visible::after { filter: brightness(1.25); }
+.pixel-corner__fold:focus-visible { outline: 2px solid #c5d6bd; outline-offset: 2px; }
+
+.pixel-corner__art {
+    width: 96px;
+    height: 96px;
+    box-sizing: content-box;
+    border: 4px solid #c5c6b8;
+    border-radius: 2px;
+    background: #16182c;
+    image-rendering: pixelated;
+    box-shadow: 0 4px 14px #0008;
+}
+.pixel-corner__art[hidden] { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+    .pixel-corner__fold::after { transition: none; }
+}

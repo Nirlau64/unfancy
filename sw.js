@@ -1,4 +1,4 @@
-const CACHE_NAME = 'unfancy-v8';
+const CACHE_NAME = 'unfancy-v9';
 const STATIC_ASSETS = [
     '/',
     '/index.html',
@@ -17,6 +17,8 @@ const STATIC_ASSETS = [
     '/js/utils.js',
     '/js/lol-data.mjs',
     '/js/views/home.js',
+    '/js/pixel-corner.mjs',
+    '/assets/pixel-corner/scenes.mjs',
     '/js/views/steam.js',
     '/js/views/spotify.js',
     '/js/views/lol.js',
