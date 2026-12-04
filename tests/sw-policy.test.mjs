@@ -8,7 +8,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 test('service worker caches the static routes and new icons', () => {
     const sw = readFileSync(join(ROOT, 'sw.js'), 'utf8');
-    assert.ok(sw.includes("CACHE_NAME = 'unfancy-v9'"), 'cache name is bumped to v9');
+    assert.ok(sw.includes("CACHE_NAME = 'unfancy-v10'"), 'cache name is bumped to v10');
     for (const route of ['/', '/steam/', '/spotify/', '/lol/', '/socials/']) {
         assert.ok(sw.includes(`'${route}'`), `service worker precaches ${route}`);
     }

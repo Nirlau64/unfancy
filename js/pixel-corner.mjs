@@ -3,7 +3,8 @@ import { palettes, scenes, steamScenes } from '../assets/pixel-corner/scenes.mjs
 const dayFormat = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit'
 });
-const sceneKeys = Object.keys(scenes);
+// The daily draw is limited to shipped game motifs, not preview/demo scenes.
+const sceneKeys = [...new Set(Object.values(steamScenes))].filter(key => Object.hasOwn(scenes, key));
 const paletteKeys = Object.keys(palettes);
 const controllers = new WeakMap();
 

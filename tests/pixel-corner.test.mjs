@@ -15,12 +15,14 @@ test('Berlin date rolls over at local midnight and each daily pair is stable', (
     assert.ok(Object.hasOwn(scenes, pair.scene));
     assert.ok(Object.hasOwn(palettes, pair.palette));
     const pairs = new Set(Array.from({ length: 60 }, (_, day) => JSON.stringify(selectPixelArt({ date: new Date(Date.UTC(2026, 0, day + 1)) }))));
-    assert.ok(pairs.size > 5);
+    assert.ok(pairs.size > 1, 'idle Hunt keeps the daily palette variation');
+    for (const pair of pairs) assert.equal(JSON.parse(pair).scene, 'hunt');
 });
 
 test('Steam and Spotify independently replace only their own daily fallback', () => {
     const mapping = { 123: 'pasture' };
     const idle = selectPixelArt({ date });
+    assert.equal(idle.scene, 'hunt');
     const steam = selectPixelArt({ appId: '123', mapping, date });
     const spotify = selectPixelArt({ trackKey: 'same-song', mapping, date });
     const both = selectPixelArt({ appId: '123', trackKey: 'same-song', mapping, date });

@@ -92,7 +92,7 @@ test('LIVE api responses are fetched no-store and never cached', async () => {
     sb.__listeners.fetch(event);
     const res = await event.responded;
     assert.equal(res.status, 200);
-    const entries = sb.caches._store.get('unfancy-v9');
+    const entries = sb.caches._store.get('unfancy-v10');
     assert.ok(!entries || entries.size === 0, 'LIVE response is not persisted');
 });
 
@@ -106,7 +106,7 @@ test('FRESH policy caches steam responses and marks stale fallback', async () =>
     assert.equal(warm.status, 200);
     assert.ok(!warm.headers.get('X-Unfancy-Cache'), 'fresh network response is unmarked');
     // 2. Age the cached copy beyond maxAgeMs (60s), then fail the network.
-    const entries = sb.caches._store.get('unfancy-v9');
+    const entries = sb.caches._store.get('unfancy-v10');
     const cached = entries.get(new URL(url).toString());
     const aged = new Response(await cached.clone().arrayBuffer(), {
         status: cached.status,
@@ -136,7 +136,7 @@ test('TOLERANT policy serves cached rss2json with background revalidate', async 
     assert.equal(hit.status, 200);
     assert.ok(!hit.headers.get('X-Unfancy-Cache'), 'fresh cached response is unmarked');
     await Promise.all(hitEvent._props.waits);
-    assert.ok(sb.caches._store.get('unfancy-v9').has(new URL(url).toString()), 'cache still populated');
+    assert.ok(sb.caches._store.get('unfancy-v10').has(new URL(url).toString()), 'cache still populated');
 });
 
 test('stale TOLERANT fallback is marked when maxAge exceeded', async () => {
@@ -146,7 +146,7 @@ test('stale TOLERANT fallback is marked when maxAge exceeded', async () => {
     const warmEvent = makeFetchEvent(new Request(url));
     sb.__listeners.fetch(warmEvent);
     await warmEvent.responded;
-    const entries = sb.caches._store.get('unfancy-v9');
+    const entries = sb.caches._store.get('unfancy-v10');
     const old = entries.get(new URL(url).toString());
     const aged = new Response(await old.clone().arrayBuffer(), {
         status: old.status,
@@ -166,7 +166,7 @@ test('unlisted api hosts are never cached (no-store passthrough)', async () => {
     sb.__listeners.fetch(event);
     const res = await event.responded;
     assert.equal(res.status, 200);
-    const entries = sb.caches._store.get('unfancy-v9');
+    const entries = sb.caches._store.get('unfancy-v10');
     assert.ok(!entries || [...entries.values()].length === 0, 'unlisted api host not persisted');
 });
 
@@ -177,5 +177,5 @@ test('non-api static asset handling still works (cache-first, persist same-origi
     sb.__listeners.fetch(event);
     const res = await event.responded;
     assert.equal(res.status, 200);
-    assert.ok(sb.caches._store.get('unfancy-v9').has(new URL(url).toString()), 'same-origin asset persisted');
+    assert.ok(sb.caches._store.get('unfancy-v10').has(new URL(url).toString()), 'same-origin asset persisted');
 });
