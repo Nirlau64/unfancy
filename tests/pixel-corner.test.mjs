@@ -14,15 +14,15 @@ test('Berlin date rolls over at local midnight and each daily pair is stable', (
     assert.deepEqual(pair, selectPixelArt({ date: new Date('2026-12-04T02:00:00Z') }));
     assert.ok(Object.hasOwn(scenes, pair.scene));
     assert.ok(Object.hasOwn(palettes, pair.palette));
-    const pairs = new Set(Array.from({ length: 60 }, (_, day) => JSON.stringify(selectPixelArt({ date: new Date(Date.UTC(2026, 0, day + 1)) }))));
-    assert.ok(pairs.size > 1, 'idle Hunt keeps the daily palette variation');
-    for (const pair of pairs) assert.equal(JSON.parse(pair).scene, 'hunt');
+    const pairs = Array.from({ length: 60 }, (_, day) =>
+        selectPixelArt({ date: new Date(Date.UTC(2026, 0, day + 1)) }));
+    assert.ok(new Set(pairs.map(({ palette }) => palette)).size > 1, 'idle palettes vary by day');
+    assert.deepEqual(new Set(pairs.map(({ scene }) => scene)), new Set(['hunt', 'warframe']));
 });
 
 test('Steam and Spotify independently replace only their own daily fallback', () => {
     const mapping = { 123: 'pasture' };
     const idle = selectPixelArt({ date });
-    assert.equal(idle.scene, 'hunt');
     const steam = selectPixelArt({ appId: '123', mapping, date });
     const spotify = selectPixelArt({ trackKey: 'same-song', mapping, date });
     const both = selectPixelArt({ appId: '123', trackKey: 'same-song', mapping, date });
@@ -33,8 +33,10 @@ test('Steam and Spotify independently replace only their own daily fallback', ()
     for (const appId of ['unknown', '__proto__', 'constructor', 'broken']) {
         assert.deepEqual(selectPixelArt({ appId, mapping: { ...mapping, broken: 'missing' }, date }), idle);
     }
-    assert.deepEqual(steamScenes, { '594650': 'hunt' });
+    assert.equal(steamScenes[594650], 'hunt');
+    assert.equal(steamScenes[230410], 'warframe');
     assert.equal(selectPixelArt({ appId: 594650, date }).scene, 'hunt');
+    assert.equal(selectPixelArt({ appId: 230410, date }).scene, 'warframe');
 });
 
 test('scene and detail layers fit their respective raster, and the modules are precached', () => {

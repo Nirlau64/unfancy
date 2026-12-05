@@ -275,10 +275,16 @@ test('browser smoke against a real local static server', { timeout: 90000 }, asy
             assert.equal(await evalJs(cdp, 'document.querySelector("#paper-back").inert'), true);
             // Exercise the same update Home uses, independent of live Steam/Spotify.
             assert.equal(await evalJs(cdp, `import('/js/pixel-corner.mjs').then(({beginPixelCornerUpdate})=>{
-                beginPixelCornerUpdate(document.querySelector('#home'))({appId:'',trackKey:''});
+                beginPixelCornerUpdate(document.querySelector('#home'))({appId:'594650',trackKey:''});
                 return document.querySelectorAll('#paper-back.is-hunt canvas').length;
             })`),3);
             assert.equal(await evalJs(cdp, 'document.querySelector("#paper-back canvas.relic").width'),64);
+            const warframe = await evalJs(cdp, `import('/js/pixel-corner.mjs').then(({beginPixelCornerUpdate})=>{
+                beginPixelCornerUpdate(document.querySelector('#home'))({appId:'230410',trackKey:''});
+                const stage = document.querySelector('#paper-back .pixel-habitat');
+                return {label: stage.getAttribute('aria-label'), widths: [...stage.querySelectorAll('canvas')].map(canvas => canvas.width)};
+            })`);
+            assert.deepEqual(warframe, {label:'Pixel-Szene: Protea, Oraxia und Nataruk', widths:[64,64,64]});
             const corner = await evalJs(cdp, `(() => {
                 const r=document.querySelector('#paper-toggle').getBoundingClientRect();
                 return {x:r.x+r.width*.75, y:r.y+r.height*.75};
