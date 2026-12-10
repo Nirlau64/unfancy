@@ -285,6 +285,13 @@ test('browser smoke against a real local static server', { timeout: 90000 }, asy
                 return {label: stage.getAttribute('aria-label'), widths: [...stage.querySelectorAll('canvas')].map(canvas => canvas.width)};
             })`);
             assert.deepEqual(warframe, {label:'Pixel-Szene: Protea, Oraxia und Nataruk', widths:[64,64,64]});
+            const league = await evalJs(cdp, `import('/js/pixel-corner.mjs').then(({beginPixelCornerUpdate})=>{
+                beginPixelCornerUpdate(document.querySelector('#home'))({appId:'test-lol',mapping:{'test-lol':'lol'},trackKey:''});
+                const stage = document.querySelector('#paper-back.is-lol .pixel-habitat');
+                return {label:stage.getAttribute('aria-label'), roles:[...stage.querySelectorAll('canvas')].map(c=>[c.classList[1],c.width])};
+            })`);
+            assert.deepEqual(league, {label:'Pixel-Szene: Sona, Xerath, Leona und die Heulende Schlucht',
+                roles:[['sona',64],['xerath',64],['leona',64],['aram-map',64]]});
             const corner = await evalJs(cdp, `(() => {
                 const r=document.querySelector('#paper-toggle').getBoundingClientRect();
                 return {x:r.x+r.width*.75, y:r.y+r.height*.75};

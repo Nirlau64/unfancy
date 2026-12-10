@@ -3,10 +3,11 @@
 Auf der Startseite lässt sich die untere rechte Papierecke per Klick, Ziehen
 oder Tastatur aufziehen. Escape oder das Schließen-Symbol klappt sie zurück.
 
-- Steam-App-ID `594650` aktiviert Hunt mit Darrow Livestock, Redneck’s Daughter
-  und der Vetterli 71 Silencer. Ohne bekanntes aktives Spiel wählt die Seite
-  pro Tag (Europe/Berlin) aus den fertigen Spielmotiven, aktuell nur Hunt.
-  Die Demo-Kühe gehören nicht zur Live-Auswahl.
+- Steam-App-ID `594650` aktiviert Hunt; `230410` aktiviert Warframe.
+  Ohne bekanntes aktives Steam-Spiel rotiert die Seite täglich (Europe/Berlin)
+  zwischen League of Legends (Sona, Xerath, Leona und Heulende Schlucht),
+  Hunt und Warframe. Die LoL-Fanart verwendet keinen zusätzlichen API-Aufruf
+  und keine Steam-App-ID. Die Demo-Kühe gehören nicht zur Live-Auswahl.
 - Der aktive Spotify-Titel bestimmt die Farbpalette; ohne Titel bleibt die
   Palette für den Tag stabil. Es werden nur die vorhandenen Home-Antworten
   genutzt. Offline funktioniert die tägliche Kombination ebenso.

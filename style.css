@@ -348,6 +348,15 @@ footer p { margin: 0; font-size: inherit; }
     aspect-ratio:1; transform:translate(-50%,-50%) rotate(var(--heading)) scaleX(var(--mirror));
     border:none; background:none; box-shadow:none; filter: drop-shadow(4px 7px 3px #14281c86);
 }
+#paper-back.is-lol canvas.habitat-sprite { image-rendering: pixelated; }
+.pixel-credits {
+    position:absolute; z-index:1; inset:auto 1rem max(1rem,env(safe-area-inset-bottom));
+    margin-inline:auto; width:fit-content; max-width:calc(100% - 2rem);
+    padding:.35rem .6rem; border-radius:.375rem; background:#101c1de8;
+    color:#ece9da; font-size:.75rem; text-align:center;
+}
+.pixel-credits[hidden] { display:none; }
+.pixel-credits a { color:inherit; text-decoration:underline; }
 #paper-underside { stroke: #bfb79f; stroke-width: 1.65; }
 
 

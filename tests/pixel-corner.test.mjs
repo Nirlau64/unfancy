@@ -17,7 +17,7 @@ test('Berlin date rolls over at local midnight and each daily pair is stable', (
     const pairs = Array.from({ length: 60 }, (_, day) =>
         selectPixelArt({ date: new Date(Date.UTC(2026, 0, day + 1)) }));
     assert.ok(new Set(pairs.map(({ palette }) => palette)).size > 1, 'idle palettes vary by day');
-    assert.deepEqual(new Set(pairs.map(({ scene }) => scene)), new Set(['hunt', 'warframe']));
+    assert.deepEqual(new Set(pairs.map(({ scene }) => scene)), new Set(['hunt', 'warframe', 'lol']));
 });
 
 test('Steam and Spotify independently replace only their own daily fallback', () => {
@@ -37,6 +37,17 @@ test('Steam and Spotify independently replace only their own daily fallback', ()
     assert.equal(steamScenes[230410], 'warframe');
     assert.equal(selectPixelArt({ appId: 594650, date }).scene, 'hunt');
     assert.equal(selectPixelArt({ appId: 230410, date }).scene, 'warframe');
+});
+
+test('the four approved League motifs participate in the daily draw without a Steam app ID', () => {
+    const days = Array.from({ length: 60 }, (_, i) => new Date(Date.UTC(2026, 0, i + 1, 12)));
+    const chosen = days.find(day => selectPixelArt({date: day}).scene === 'lol');
+    assert.ok(chosen);
+    assert.equal(selectPixelArt({date: chosen, trackKey:'spotify-track'}).scene, 'lol');
+    assert.equal(selectPixelArt({date: chosen, appId:'594650'}).scene, 'hunt');
+    assert.ok(!Object.values(steamScenes).includes('lol'));
+    assert.deepEqual(scenes.lol.sprites.map(s => s.role), ['sona','xerath','leona','aram-map']);
+    assert.ok(scenes.lol.sprites.every(s => s.grid === 32 && s.detail.length > 0));
 });
 
 test('scene and detail layers fit their respective raster, and the modules are precached', () => {

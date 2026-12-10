@@ -1,4 +1,4 @@
-const CACHE_NAME = 'unfancy-v10';
+const CACHE_NAME = 'unfancy-v11';
 const STATIC_ASSETS = [
     '/',
     '/index.html',

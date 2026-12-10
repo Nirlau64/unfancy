@@ -4,7 +4,8 @@ const dayFormat = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit'
 });
 // The daily draw is limited to shipped game motifs, not preview/demo scenes.
-const sceneKeys = [...new Set(Object.values(steamScenes))].filter(key => Object.hasOwn(scenes, key));
+const sceneKeys = [...new Set(['lol', ...Object.values(steamScenes)])]
+    .filter(key => Object.hasOwn(scenes, key));
 const paletteKeys = Object.keys(palettes);
 const controllers = new WeakMap();
 
@@ -80,6 +81,17 @@ function mount() {
     stage.className = 'pixel-habitat';
     stage.setAttribute('role','img');
     back.append(stage);
+    const credits = document.createElement('small');
+    credits.className = 'pixel-credits';
+    credits.hidden = true;
+    const riotPolicy = document.createElement('a');
+    riotPolicy.href = 'https://www.riotgames.com/en/legal';
+    riotPolicy.target = '_blank';
+    riotPolicy.rel = 'noopener noreferrer';
+    riotPolicy.textContent = 'Legal Jibber Jabber';
+    credits.append('Inoffizielle League-of-Legends-Fanart nach Riot Games’ ', riotPolicy,
+        '. Nicht von Riot Games unterstützt oder gesponsert.');
+    back.append(credits);
     const surface = document.createElementNS(SVG,'svg');
     surface.id = 'paper-surface';
     surface.innerHTML = surfaceMarkup;
@@ -141,6 +153,8 @@ function mount() {
         stage.setAttribute('aria-label','Pixel-Szene: '+scene.label);
         const slots=[[-9,-5],[11,6],[-4,13],[10,-12]];
         back.classList.toggle('is-hunt',isHunt);
+        back.classList.toggle('is-lol',p.scene==='lol');
+        credits.hidden=p.scene!=='lol';
         herd.forEach(({pixels,detail,size,colors=ink,grid=16,fixed=false,role,offset,tilt=0},i)=>{
             const seed=day+':'+(isHunt?'darrow':p.scene)+':'+i;
             const h=k=>hash(seed+':'+k);
